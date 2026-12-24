@@ -2,7 +2,7 @@
 :root{
   color-scheme:dark;
   --bg:#0b0f20;--card:#151c36;--card2:#212b50;--ink:#f4f6ff;--mut:#aab5d3;--line:#28325a;
-  --or:#ff8a1f;--on:#1f0e00;--ort:#ffa14d;--wa:#7fb2ff;--waf:#2f74ee;--ring:#46527c;
+  --or:#ff8a1f;--on:#1f0e00;--ort:#ffa14d;--wa:#7fb2ff;--mn:#ffe3ad;--waf:#2f74ee;--ring:#46527c;
   --s0:#0c1440;--s1:#3a2a6e;--s2:#d9552c;--s3:#ffab52;--h1:#5a2a5c;--h2:#2a1b48;--h3:#141433;
   --glass:rgba(38,47,78,.62);--edge:rgba(255,255,255,.2);--scrim:rgba(0,0,0,.6);
   --st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);
@@ -11,7 +11,7 @@
 :root[data-theme=light]{
   color-scheme:light;
   --bg:#d9e1f2;--card:#e9eefa;--card2:#c8d3ec;--ink:#0c1433;--mut:#46517a;--line:#b9c5e2;
-  --ort:#9a4200;--wa:#1a56c4;--waf:#2563d9;--ring:#7f8cb5;
+  --ort:#9a4200;--wa:#1a56c4;--mn:#6b4a1e;--waf:#2563d9;--ring:#7f8cb5;
   --s0:#234a9c;--s1:#7a6fc4;--s2:#f2875a;--s3:#ffd08a;--h1:#8b63a6;--h2:#5d4a94;--h3:#8f9ccc;
   --glass:rgba(232,238,252,.72);--edge:rgba(255,255,255,.7);--scrim:rgba(12,20,51,.45)
 }
@@ -152,3 +152,10 @@ img[src^="data:image/jpeg"]{object-fit:cover;border-radius:20px}.dish time{font-
 @media(max-height:720px){:root{--sky:calc(var(--st) + 178px)}.sky .tt{top:calc(var(--st) + 4px)}.sky h1{font-size:30px}.sky p{font-size:15px;margin-top:1px}.sky>svg{height:calc(100% + 22px)}.now h2{font-size:23px}.now img{width:84px;height:79px}.cook .say{font-size:25px}.wel h1{font-size:54px}.play .cnt{font-size:48px}.play h1{font-size:26px}.play .cue li{font-size:17px}}
 @media(min-width:600px){#app{left:50%;right:auto;width:430px;margin-left:-215px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:.01ms!important;animation:none!important}}
+
+/* Кольца, шаги, награды */
+.act{display:flex;align-items:center;gap:18px}.rings{width:156px;flex:none}.act dl{display:grid;gap:12px;flex:1}.act dt{display:flex;align-items:center;gap:7px;color:var(--mut);font-size:16px}.act dt::before{content:"";width:11px;height:11px;border-radius:50%;background:var(--k)}.act dd{font-size:23px;font-weight:750;letter-spacing:-.02em;line-height:1.15;white-space:nowrap}.act dd small{font-size:15px;font-weight:500;letter-spacing:0}
+.fresh .arc{animation:arc 1s var(--ease)}@keyframes arc{from{stroke-dasharray:0 900}}
+.bars.st i{background:var(--ring)}.bars.st .on i{background:var(--or)}.how.st li>span{line-height:1.35}.how.st li>span b{font-weight:700;color:var(--ort)}
+.meds{display:grid;grid-template-columns:repeat(3,1fr);gap:16px 8px;margin-top:16px}.meds li{display:grid;justify-items:center;align-content:start;gap:4px;text-align:center}.meds i{width:76px;height:76px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:25px;font-weight:800;letter-spacing:-.03em;color:var(--mut);box-shadow:inset 0 0 0 3px var(--line);margin-bottom:4px}.meds .on i{color:var(--on);background:radial-gradient(circle at 50% 25%,#ffe0a6,#ff8a1f 72%);box-shadow:inset 0 0 0 3px #ffc26a}.meds b{font-size:15px;font-weight:600;line-height:1.2}.meds small{font-size:14px}
+.row.wd>.go{flex:1.7;white-space:nowrap}

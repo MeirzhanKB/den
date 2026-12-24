@@ -3,6 +3,7 @@ import * as store from './store.js';
 import { R, ING, AVOID, URGE, SOURCES } from './data.js';
 import { art } from './art.js';
 import { I, esc, map, sky, sunAt } from './ui.js';
+import { checkSteps, sportOf } from './activity.js';
 import { startForm, formClick, formInput, notHome } from './form.js';
 import { more } from './more.js';
 import * as T from './train.js';
@@ -141,7 +142,7 @@ const opt = (a, ic, b, s, x = '') => `<button class="opt" data-a="${a}" ${x}>${I
 function plusSheet() {
   const r = rec(S.d);
   sheet('Записать', S.d === S.today ? '' : 'За ' + dm(S.d), `<div class="card num"><h3>Вода, ${litres(r.ml || 0)} л</h3><div class="pour">${map([150, 250, 330, 500], m => `<button class="btn" data-a="water" data-ml="${m}">${m}<small>мл</small></button>`)}</div>${r.ml ? `<button class="link" data-a="water" data-ml="-250">Убрать 250 мл</button>` : ''}</div>
-<div class="opts">${opt('cans', 'can', 'Энергетик или газировка', '')}${opt('weigh', 'scale', 'Вес и талия', '')}${opt('sleep', 'moon', 'Сон и настроение', '')}${opt('walk', 'move', 'Прогулка, +10 минут', '', 'data-n="10"')}</div>`);
+<div class="opts">${opt('cans', 'can', 'Энергетик или газировка', '')}${opt('weigh', 'scale', 'Вес и талия', '')}${opt('sleep', 'moon', 'Сон и настроение', '')}${opt('walk', 'move', 'Прогулка, +10 минут', '', 'data-n="10"')}${opt('sport', 'bolt', 'Тренировка', '')}</div>`);
 }
 function urgeSheet() {
   const p = prof(), nc = P.noCoffee(p);
@@ -261,7 +262,7 @@ function theme() {
 }
 dark.addEventListener('change', theme);
 async function exportData() {
-  const data = store.dump(); delete data.timers; delete data.walk;
+  const data = store.dump(); delete data.timers; delete data.walk; delete data.stepask;
   const name = `den-kopiya-${P.iso(new Date())}.json`, file = new File([JSON.stringify({ app: 'den', v: 1, data })], name, { type: 'application/json' });
   try {
     if (navigator.maxTouchPoints > 0 && navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file] });
@@ -274,7 +275,7 @@ export function pickFile() {
   const f = document.createElement('input'); f.type = 'file'; f.accept = '.json,application/json,text/plain'; f.hidden = true; document.body.append(f); f.oncancel = () => f.remove();
   f.onchange = async () => {
     f.remove();
-    try { incoming = P.checkBackup(JSON.parse(await f.files[0].text())); } catch { incoming = null; }
+    try { incoming = P.checkBackup(JSON.parse(await f.files[0].text())); if (incoming?.steps) incoming.steps = checkSteps(incoming.steps); } catch { incoming = null; }
     if (!incoming) return say('Это не копия приложения «День»');
     const n = Object.keys(incoming).filter(k => k.startsWith('day-')).length;
     if (!q('.start')) return sheet('Загрузить копию?', `В файле ${n} ${pl(n, 'день', 'дня', 'дней')} записей. Текущие записи заменятся, вернуть их будет нельзя.`, `<button class="btn go wide" data-a="importok">Заменить записи</button><button class="link" data-a="close">Отмена</button>`);
@@ -313,22 +314,22 @@ const A = {
   food: x => { S.food = x.v; draw(); }, wk: x => { S.wk = add(S.wk, +x.n); draw(); }, chip: x => { S.chip = x.v; draw(); },
   copy: () => { const t = P.shopping(prof(), S.wk, swaps()).map(g => g.name + '\n' + g.items.map(i => `• ${i.name}: ${i.amount}`).join('\n')).join('\n\n'); navigator.clipboard.writeText(t).then(() => say('Список скопирован, вставь в «Заметки»'), () => say('Не получилось скопировать')); },
   walk: x => { close(); const d = S.tab === 'move' ? S.today : S.d; change('day-' + d, r => { r.walk = Math.max(0, Math.min(600, (r.walk || 0) + +x.n)); }, (+x.n > 0 ? '+' : '−') + Math.abs(x.n) + ' минут прогулки'); },
-  walkstart: () => { store.set('walk', { start: Date.now() }); draw(); run(); },
-  walkstop: () => { const n = Math.min(300, Math.round((Date.now() - store.get('walk', {}).start) / 6e4)); store.set('walk', {}); change('day-' + S.today, r => { r.walk = (r.walk || 0) + n; }, n ? `Прогулка: ${n} ${pl(n, 'минута', 'минуты', 'минут')}` : 'Меньше минуты, не записал'); },
+  walkstart: x => { close(); store.set('walk', { start: Date.now(), k: x.k || 'walk' }); if (S.tab !== 'move') A.tab({ v: 'move' }); else draw(); run(); const v = q('.view'); if (v) v.scrollTop = 0; },
+  walkstop: () => { const w = store.get('walk', {}), n = Math.min(300, Math.round((Date.now() - w.start) / 6e4)), k = w.k || 'walk'; store.set('walk', {}); change('day-' + S.today, r => { if (!n) return; if (k === 'walk') r.walk = (r.walk || 0) + n; else r.tr = [...(r.tr || []), { k, m: n }]; }, n ? `${sportOf(k)}: ${n} ${pl(n, 'минута', 'минуты', 'минут')}` : 'Меньше минуты, не записал'); },
   set: setSheet, theme: x => { store.set('settings', { ...store.get('settings', {}), theme: x.v }); theme(); setSheet(); },
   form: () => { close(); startForm(app, prof(), done, true); }, export: exportData, import: pickFile, importok: importOk,
   src: () => sheet('Источники цифр', 'Приложение не заменяет врача.', `<div class="opts">${map(SOURCES, s => `<a class="opt" href="${s[2]}" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:none">${I.book}<span><b>${s[0]}</b><small>${s[1]}</small></span></a>`)}</div>`),
   wipe: () => sheet('Удалить всё?', 'Анкета и все записи пропадут навсегда. Сначала можно сохранить копию.', `<button class="btn wide" data-a="export">Сохранить копию</button><button class="link bad" data-a="wipeok">Удалить навсегда</button><button class="link" data-a="close">Отмена</button>`),
   wipeok: async () => { await store.replaceAll({}); close(); boot(); }
 };
-const M = more({ app, q, S, prof, rec, store, change, sheet, close, say, draw, dm, opt, litres, span, recipe, walkClock, wake: lock, sound, beep });
+const M = more({ app, q, S, prof, rec, store, change, sheet, close, say, draw, dm, opt, litres, span, recipe, walkClock, wake: lock, sound, beep, act: (k, x) => A[k](x) });
 Object.assign(A, M.actions);
 app.addEventListener('click', e => {
   const b = e.target.closest('[data-a]'); if (!b || b.disabled) return;
   if (b.closest('.start')) return formClick(b);
   A[b.dataset.a]?.(b.dataset);
 });
-app.addEventListener('input', e => { if (e.target.closest('.start')) formInput(e.target); else if (/^[wo]-/.test(e.target.id)) { const x = q('.sheet .err'); if (x) x.textContent = ''; } else if (e.target.id === 'find') { S.find = e.target.value; q('#found').innerHTML = found(); } });
+app.addEventListener('input', e => { if (e.target.closest('.start')) formInput(e.target); else if (/^[wotp]-/.test(e.target.id)) { const x = q('.sheet .err'); if (x) x.textContent = ''; } else if (e.target.id === 'find') { S.find = e.target.value; q('#found').innerHTML = found(); } });
 app.addEventListener('change', e => { const g = e.target.dataset.gear; if (g) return store.set('gear', { ...store.get('gear', {}), [g]: e.target.checked ? 1 : 0 }); const k = e.target.dataset.buy; if (k) { store.set('shop-' + S.wk, { ...store.get('shop-' + S.wk, {}), [k]: e.target.checked ? 1 : 0 }); draw(); } });
 addEventListener('keydown', e => { if (e.key === 'Escape') S.play ? A.playx() : S.cook ? A.cookx() : close(); });
 

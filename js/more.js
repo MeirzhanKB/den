@@ -2,6 +2,7 @@
 import * as P from './plan.js';
 import * as T from './train.js';
 import * as B from './body.js';
+import * as X from './activity.js';
 import { R, GEAR } from './data.js';
 import { I, esc, map } from './ui.js';
 
@@ -27,17 +28,66 @@ export function more(C) {
 
   /* ── Движение ── */
   const ringDays = p => T.trainDays(p).map(i => DS[i]).join(' и ');
-  function drawMove(v) {
-    const p = prof(), d = S.today, g = P.walkGoal(p, d), w = rec(d).walk || 0, on = store.get('walk', {}).start, m = P.monday(d);
-    const wk = [0, 1, 2, 3, 4, 5, 6].map(i => rec(add(m, i))), sum = wk.reduce((a, r) => a + (r.walk || 0), 0), str = wk.filter(r => r.done?.f).length;
-    const L = T.session(p, d), y = q('.view', v)?.scrollTop || 0, first = T.moves(p, d)[0];
-    v.innerHTML = `<div class="view"><header class="head"><div class="t"><h1>Движение</h1></div></header><div class="wrap">
-<section class="card num"><h2>Прогулка</h2><p class="big" style="margin-top:12px">${on ? `<span id="wt">${C.walkClock(on)}</span>` : `${w} <small>из ${g} минут</small>`}</p>${on ? '' : `<div class="meter"><i style="width:${Math.min(100, w / g * 100)}%"></i></div>`}<div class="row" style="margin-top:16px"><button class="btn go" id="wgo" data-a="${on ? 'walkstop' : 'walkstart'}">${on ? 'Закончить' : 'Начать'}</button>${on ? '' : `<button class="btn" id="w10" data-a="walk" data-n="10">+10 минут</button>`}</div>${on || !w ? '' : `<button class="link" id="wm" data-a="walk" data-n="-10">Убрать 10 минут</button>`}<small>За неделю ${sum}, ориентир ВОЗ 150</small></section>
+  const steps = () => X.clean(store.get('steps', {}));
+  const real = () => P.iso(new Date()); // шаги в «Здоровье» идут по календарным суткам
+  const RUN = 'shortcuts://run-shortcut?name=' + encodeURIComponent('Шаги');
+  function rings(L) { // как в «Фитнесе»: снаружи шаги, внутри минуты и вода
+    return `<svg class="rings" viewBox="0 0 160 160" role="img" aria-label="${map(L, x => `${x.n}: ${Math.round(x.v * 100)}%. `)}">${map(L, (x, i) => { const R0 = 70 - i * 21, c = 2 * Math.PI * R0, v = Math.min(1, x.v); return `<g fill="none" stroke-width="17" stroke="var(${x.c})" transform="rotate(-90 80 80)"><circle cx="80" cy="80" r="${R0}" opacity=".2"/>${v > 0 ? `<circle class="arc" cx="80" cy="80" r="${R0}" stroke-linecap="round" stroke-dasharray="${(c * v).toFixed(1)} ${(c * 2).toFixed(1)}" style="--c:${(c * v).toFixed(1)}"/>` : ''}</g>`; })}</svg>`;
+  }
+  const allDays = () => Object.entries(store.dump()).filter(([k]) => k.startsWith('day-')).map(([k, r]) => [k.slice(4), r]);
+  function drawMove(v, fresh) {
+    const p = prof(), d = S.today, g = P.walkGoal(p, d), r = rec(d), mv = X.moved(r), w = r.walk || 0, tw = store.get('walk', {}), on = tw.start, m = P.monday(d);
+    const wk = [0, 1, 2, 3, 4, 5, 6].map(i => rec(add(m, i))), sum = wk.reduce((a, x) => a + X.moved(x), 0), str = wk.filter(x => x.done?.f).length;
+    const L = T.session(p, d), y = q('.view', v)?.scrollTop || 0, first = T.moves(p, d)[0], s = steps(), t = real(), n = s.d[t] || 0, sg = X.stepGoal(s, t), wg = P.waterGoal(p), ask = Date.now() - (store.get('stepask', {}).t || 0) < 9e5;
+    const R3 = [{ n: 'Шаги', v: n / sg, c: '--or', t: `${ru(n)} <small>из ${ru(sg)}</small>` }, { n: 'Минуты', v: mv / g, c: '--mn', t: `${mv} <small>из ${g}</small>` }, wg && { n: 'Вода', v: (r.ml || 0) / wg, c: '--wa', t: `${litres(r.ml || 0)} <small>из ${litres(wg)} л</small>` }].filter(Boolean);
+    v.innerHTML = `<div class="view${fresh ? ' fresh' : ''}"><header class="head"><div class="t"><h1>Движение</h1></div></header><div class="wrap">
+<section class="card num"><div class="act">${rings(R3)}<dl>${map(R3, x => `<div><dt style="--k:var(${x.c})">${x.n}</dt><dd>${x.t}</dd></div>`)}</dl></div><div class="row wd" style="margin-top:16px">${!s.ok ? `<button class="btn go" id="sset" data-a="stepset">Подключить шаги</button>` : ask ? `<button class="btn go" id="sput" data-a="stepput">Вставить шаги</button>` : `<a class="btn go" id="sget" href="${RUN}" data-a="stepask">Обновить шаги</a>`}<button class="btn" id="sman" data-a="stepman">Вписать</button></div></section>
+<section class="card num"><h2>${on ? X.sportOf(tw.k || 'walk') : 'Прогулка'}</h2><p class="big" style="margin-top:12px">${on ? `<span id="wt">${C.walkClock(on)}</span>` : `${w} <small>из ${g} минут</small>`}</p><div class="row" style="margin-top:16px"><button class="btn go" id="wgo" data-a="${on ? 'walkstop' : 'walkstart'}">${on ? 'Закончить' : 'Начать'}</button>${on ? '' : `<button class="btn" id="w10" data-a="walk" data-n="10">+10 минут</button>`}</div>${on ? '' : `<button class="btn wide" id="sport" data-a="sport" style="margin-top:10px">Другая тренировка</button>`}${on || !w ? '' : `<button class="link" id="wm" data-a="walk" data-n="-10">Убрать 10 минут</button>`}<small>За неделю ${sum} ${pl(sum, 'минута', 'минуты', 'минут')}, ориентир ВОЗ 150</small></section>
+${stepCard(s, t, sg)}
 <section class="card duo"><div><h2>Силовая</h2><p>${T.isTrain(p, d) ? 'Сегодня' : ringDays(p)}, ${mn(T.minutes(L))}</p><p>На неделе: ${str}</p><button class="btn go" id="tgo" data-a="train">Начать</button></div><img src="${still(first)}" alt=""></section>
 <section class="card duo"><div><h2>Разминка</h2><p>У стола, 3 минуты</p><button class="btn go" id="ogo" data-a="office">Начать</button></div><img src="${still('twist')}" alt=""></section>
+<section class="card num"><h2>Награды</h2><ul class="meds">${map(X.awards(allDays(), s), a => `<li class="${a.on ? 'on' : ''}"><i>${a.big}</i><b>${a.n}</b>${a.on ? '' : `<small>${a.need === 1 ? 'впереди' : `${ru(a.have)} из ${ru(a.need)}`}</small>`}</li>`)}</ul><button class="btn wide" id="hist" data-a="hist" style="margin-top:16px">Все тренировки</button></section>
 <h2 class="sec">Упражнения</h2><div class="grid">${map(Object.keys(T.EX), id => `<button class="exb" id="x-${id}" data-a="ex" data-id="${id}"><img src="${still(id)}" alt="" loading="lazy"><b>${T.EX[id].n}</b></button>`)}</div>
 <section class="card warn"><h2>Стоп и 112</h2><p>Боль в груди, одышка в покое, темнеет в глазах.</p></section></div></div>`;
     q('.view', v).scrollTop = y;
+  }
+  function stepCard(s, t, sg) {
+    if (!Object.keys(s.d).length) return '';
+    const mon = S.sv === 'm', k = x => (x ? ru(x / 1000) : ''), tr = X.trend(s, t), ds = [6, 5, 4, 3, 2, 1, 0].map(i => add(t, -i)), B0 = mon ? X.weeks(s, t).map((x, i, a) => ({ v: x.v, on: i === a.length - 1, l: P.toD(x.m).toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit' }) })) : ds.map(x => ({ v: s.d[x] || 0, on: x === t, l: DS[P.dow(x)] })), top = Math.max(sg, ...B0.map(x => x.v));
+    return `<section class="card num"><h2>Шаги</h2><div class="seg" style="background:var(--card2)">${map([['w', 'Неделя'], ['m', 'Месяц']], x => `<button id="sv-${x[0]}" data-a="stepview" data-v="${x[0]}" aria-pressed="${(mon ? 'm' : 'w') === x[0]}">${x[1]}</button>`)}</div><ol class="bars st">${map(B0, x => `<li class="${x.on ? 'on' : ''}"><b>${k(x.v)}</b><i ${x.v ? '' : 'class="z"'} style="height:${x.v / top * 84}px"></i>${x.l}</li>`)}</ol><small>${mon ? 'Тысяч шагов в день, в среднем за неделю' : 'Тысяч шагов в день'}</small>${tr.a ? `<p>В среднем ${ru(tr.a)}${tr.by ? `, на ${ru(Math.abs(tr.by))} ${tr.by > 0 ? 'больше' : 'меньше'}, чем неделей раньше` : ''}</p>` : ''}</section>`;
+  }
+
+  /* ── Шаги из «Здоровья»: команда копирует числа, приложение вставляет ── */
+  const HOW = [['Нажми «Создать команду». Добавь действие <b>Найти образцы здоровья</b>'], ['В нём выбери: тип <b>Шаги</b>, дата начала <b>за последние 7 дней</b>, сортировка по дате начала, <b>сначала старые</b>, группировать по <b>дням</b>, <b>заполнить пропуски</b>'], ['Добавь действие <b>Объединить текст</b>'], ['Добавь действие <b>Скопировать в буфер обмена</b>'], ['Назови команду <b>Шаги</b> и запусти один раз. Разреши доступ к «Здоровью»']];
+  const stepSet = () => sheet('Подключить шаги', 'Шаги считает сам айфон. Команду создаёшь один раз.', `<div class="card"><ol class="how st">${map(HOW, (x, i) => `<li><b>${i + 1}</b><span>${x[0]}</span></li>`)}</ol></div><a class="btn wide" href="shortcuts://create-shortcut">Создать команду</a>`, `<button class="btn go wide" data-a="stepok">Команда готова</button>`);
+  const stepMan = () => { const s = steps(), t = real(); sheet('Шаги', '', `<div class="g2">${fld('t-n', 'Шагов', s.d[t] || '', 'inputmode="numeric"')}${fld('t-d', 'Дата', t, `type="date" max="${t}"`)}</div>${fld('t-g', 'Цель в день', X.stepGoal(s, t), 'inputmode="numeric"')}<p class="err" id="t-e" role="alert"></p>${s.ok ? `<button class="link" data-a="stepset">Как настроить команду</button>` : ''}`, `<button class="btn go wide" data-a="stepsave">Записать</button>`); };
+  function stepSave() {
+    const whole = id => { const x = q(id).value.replace(/[\s\u00a0.,]/g, ''); return x === '' ? null : /^\d+$/.test(x) ? +x : NaN; }, n = whole('#t-n'), g = whole('#t-g'), d = q('#t-d').value, e = t => { q('#t-e').textContent = t; };
+    if (n !== null && !(n >= 0 && n <= 100000)) return e('Проверь число шагов'); if (g !== null && !(g >= 1000 && g <= 50000)) return e('Цель: от 1 000 до 50 000'); if (!P.isDate(d) || d > real()) return e('Проверь дату');
+    const auto = X.stepGoal({ ...steps(), goal: 0 }, real());
+    close(); change('steps', o => { Object.assign(o, X.clean(o)); o.d = { ...o.d }; o.m = { ...o.m }; if (n) { if (o.d[d] !== n) o.m[d] = 1; o.d[d] = n; } else if (n === 0) { delete o.d[d]; delete o.m[d]; } if (g && g !== auto) o.goal = g; else delete o.goal; }, n ? `Записал: ${ru(n)} ${pl(n, 'шаг', 'шага', 'шагов')}` : 'Записал');
+  }
+  async function stepPut(text) {
+    if (typeof text !== 'string') { try { text = await navigator.clipboard.readText(); } catch { return pasteSheet(); } }
+    const got = X.parseSteps(text, real()); if (!got) return pasteSheet(text.trim() ? 'Здесь не шаги. Запусти команду «Шаги» ещё раз' : 'Буфер пуст. Запусти команду «Шаги»');
+    store.set('stepask', {}); if (app.classList.contains('open')) close();
+    const n = got[real()]; change('steps', o => { Object.assign(o, X.mergeSteps(o, got), { ok: 1 }); }, n ? `Сегодня ${ru(n)} ${pl(n, 'шаг', 'шага', 'шагов')}` : 'Шаги обновлены');
+  }
+  const pasteSheet = err => sheet('Вставить шаги', '', `<div class="f"><label for="p-t">Нажми на поле и выбери «Вставить»</label><textarea id="p-t" rows="4" inputmode="none"></textarea></div><p class="err" id="p-e" role="alert">${err || ''}</p><a class="btn wide" href="${RUN}">Запустить команду «Шаги»</a><button class="link" data-a="stepset">Как настроить команду</button>`, `<button class="btn go wide" data-a="steptext">Готово</button>`);
+
+  /* ── Тренировки по видам ── */
+  function sportSheet() {
+    const p = prof(); S.sp = S.sp || 'swim';
+    sheet('Тренировка', '', `${P.needDoctor(p) ? '<div class="card warn"><p>Сначала покажи план врачу.</p></div>' : ''}<div class="f"><span>Вид</span><div class="chips" id="sk">${kinds()}</div></div><button class="btn wide" data-a="sportgo">${I.play}Начать сейчас</button>${fld('t-m', 'Или уже сделал, минут', '', 'inputmode="numeric"')}<p class="err" id="t-e" role="alert"></p>`, `<button class="btn go wide" data-a="sportsave">Записать</button>`);
+  }
+  const kinds = () => map(Object.entries(X.SPORT), ([k, n]) => `<button data-a="sportk" data-k="${k}" aria-pressed="${S.sp === k}">${n}</button>`);
+  function sportSave() {
+    const n = Math.round(num(q('#t-m').value) || 0), k = S.sp; if (!(n >= 1 && n <= 600)) { q('#t-e').textContent = 'Впиши минуты, от 1 до 600'; return q('#t-m').focus(); }
+    close(); change('day-' + (S.tab === 'day' ? S.d : S.today), r => { if (k === 'walk') r.walk = Math.min(600, (r.walk || 0) + n); else r.tr = [...(r.tr || []), { k, m: n }]; }, `${X.sportOf(k)}: ${mn(n)}`);
+  }
+  function histSheet() {
+    const L = allDays().sort((a, b) => (a[0] < b[0] ? 1 : -1)).flatMap(([d, r]) => [...(r.walk ? [{ d, k: 'walk', n: X.SPORT.walk, m: r.walk }] : []), ...(r.tr || []).map((x, i) => ({ d, i, n: X.sportOf(x.k), m: +x.m || 0 })), ...(r.done?.f ? [{ d, k: 'f', n: 'Силовая', m: 0 }] : [])]).slice(0, 120);
+    sheet('Все тренировки', '', L.length ? `<div class="card">${map(L, x => `<div class="dish num"><span><b>${x.n}${x.m ? ', ' + mn(x.m) : ''}</b><small>${dm(x.d)}</small></span><button class="x" data-a="histdel" data-d="${x.d}" ${x.k ? `data-k="${x.k}"` : `data-i="${x.i}"`} aria-label="Удалить: ${x.n}, ${dm(x.d)}">${I.trash}</button></div>`)}</div>` : '<p>Пока пусто</p>');
   }
   const dose = x => (x.reps ? `${x.reps} раз${T.EX[x.id].both ? ' на каждую сторону' : ''}` : `${x.sec} секунд`);
   const video = (u, t = 'Видео с техникой') => `<a class="btn wide" href="${u}" target="_blank" rel="noopener noreferrer">${I.play}${t}</a>`;
@@ -197,6 +247,10 @@ ${P.baseMl(p) ? `<section class="card num"><h2>${w ? `Банки: ${litres(used)
     odel: x => { const sw = store.get('swaps', {}); store.set('swaps', Object.fromEntries(Object.entries(sw).filter(([, v]) => v !== x.id))); change('mine', m => { m.l = m.l.filter(y => y.id !== x.id); }); P.syncMine(mine()); close(); draw(); say('Блюдо удалено'); },
     out: outSheet, oput: x => { q('#u-n').value = x.v; }, outsave: () => { const n = clean(q('#u-n').value) || 'Не из меню', { d, slot } = S.out; close(); change('day-' + d, r => { r.out = { ...r.out, [slot]: { n } }; r.done = { ...r.done, [slot]: true }; }, 'Записал: ' + n); },
     outdel: () => { const { d, slot } = S.ctx; close(); change('day-' + d, r => { delete r.out[slot]; r.done = { ...r.done, [slot]: false }; }, 'Вернул блюдо из меню'); },
+    stepset: stepSet, stepman: stepMan, stepsave: stepSave, stepput: () => stepPut(), steptext: () => stepPut(q('#p-t').value), stepview: x => { S.sv = x.v; draw(); },
+    stepok: () => { close(); store.set('steps', { ...steps(), ok: 1 }); store.set('stepask', { t: Date.now() }); draw(); q('.view').scrollTop = 0; }, stepask: () => { store.set('stepask', { t: Date.now() }); setTimeout(draw, 700); },
+    sport: sportSheet, sportk: x => { S.sp = x.k; q('#sk').innerHTML = kinds(); }, sportsave: sportSave, sportgo: () => C.act('walkstart', { k: S.sp }), hist: histSheet,
+    histdel: x => { change('day-' + x.d, r => { if (x.k === 'walk') r.walk = 0; else if (x.k === 'f') r.done = { ...r.done, f: false }; else r.tr = r.tr.filter((_, i) => i !== +x.i); }, 'Удалил запись'); histSheet(); say('Удалил запись', true); },
     rem: remSheet, remcopy: () => navigator.clipboard.writeText(remind().map(x => `${x[0]} ${x[1]} (${x[2]})`).join('\n')).then(() => { close(); say('Список скопирован'); }, () => say('Не получилось скопировать'))
   };
   return { actions, drawMove, drawProg, extras, gearCard, sleep, mine, weights, playing: () => !!pl8, stop };

@@ -335,6 +335,7 @@ export const SOURCES = [
   ['Первая цель: 5% веса. Лекарства для похудения только с врачом', 'NIDDK', 'https://www.niddk.nih.gov/health-information/weight-management/adult-overweight-obesity/treatment'],
   ['Быстрый сброс повышает риск камней в желчном пузыре', 'NIDDK', 'https://www.niddk.nih.gov/health-information/digestive-diseases/gallstones/dieting'],
   ['150–300 минут движения в неделю и силовые от 2 раз', 'ВОЗ', 'https://www.who.int/news-room/fact-sheets/detail/physical-activity'],
+  ['7 000 шагов в день: заметно ниже риск болезней, чем при 2 000', 'Lancet Public Health, 2025', 'https://pubmed.ncbi.nlm.nih.gov/40713949/'],
   ['До 400 мг кофеина в день, снижать постепенно', 'FDA', 'https://www.fda.gov/consumers/consumer-updates/spilling-beans-how-much-caffeine-too-much'],
   ['Кофеин за 6 часов до сна отнимает больше часа сна', 'Исследование, 2013', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC3805807'],
   ['Сахара меньше 10% энергии, лучше меньше 5%', 'ВОЗ', 'https://www.who.int/news/item/04-03-2015-who-calls-on-countries-to-reduce-sugars-intake-among-adults-and-children'],

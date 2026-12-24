@@ -241,7 +241,7 @@ export function syncMine(list) {
 export function checkBackup(o) {
   if (!o || o.app !== 'den' || typeof o.data !== 'object' || !o.data || Array.isArray(o.data)) return null;
   const out = {};
-  for (const [k, v] of Object.entries(o.data)) if (/^(profile|settings|swaps|weights|mine|gear|day-\d{4}-\d\d-\d\d|shop-\d{4}-\d\d-\d\d|step-\d{4}-\d\d-\d\d)$/.test(k) && v && typeof v === 'object') out[k] = v;
+  for (const [k, v] of Object.entries(o.data)) if (/^(profile|settings|swaps|weights|mine|gear|steps|day-\d{4}-\d\d-\d\d|shop-\d{4}-\d\d-\d\d|step-\d{4}-\d\d-\d\d)$/.test(k) && v && typeof v === 'object') out[k] = v;
   // Числа проверяем здесь, чтобы битый файл не сломал экраны.
   if (out.weights) out.weights = { l: (Array.isArray(out.weights.l) ? out.weights.l : []).filter(x => x && isDate(x.d)).map(x => ({ d: x.d, ...(x.kg >= 40 && x.kg <= 300 ? { kg: +x.kg } : {}), ...(x.w >= 50 && x.w <= 220 ? { w: +x.w } : {}) })).filter(x => x.kg || x.w) };
   if (out.mine) out.mine = { l: (Array.isArray(out.mine.l) ? out.mine.l : []).filter(x => x && /^my\d+$/.test(x.id)) };

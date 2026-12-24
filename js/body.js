@@ -1,6 +1,7 @@
 // Вес, талия, сон и итоги недели: только расчёты.
 import { add, diff, mins, planMl, baseMl, walkGoal, waterGoal, ru, pl } from './plan.js';
 import { trainDays } from './train.js';
+import { moved } from './activity.js';
 
 /* ── Вес ── */
 export const sorted = l => [...(l || [])].sort((a, b) => (a.d < b.d ? -1 : 1));
@@ -39,11 +40,11 @@ export function sleepOf(cur = {}, prev = {}) {
 export const MOOD = ['Плохо', 'Так себе', 'Нормально', 'Хорошо', 'Отлично'];
 
 /* ── Итоги недели ── */
-export function summary(p, m, rec, prevRec = () => ({})) {
+export function summary(p, m, rec) {
   const from = p.start && p.start > m && p.start <= add(m, 6) ? diff(m, p.start) : 0, ds = [0, 1, 2, 3, 4, 5, 6].slice(from).map(i => add(m, i)), rs = ds.map(rec), n = ds.length;
   const sum = f => rs.reduce((a, r) => a + f(r), 0), g = waterGoal(p);
   const o = {
-    n, water: g ? sum(r => ((r.ml || 0) >= g ? 1 : 0)) : null, walk: sum(r => r.walk || 0), walkPlan: ds.reduce((a, d) => a + walkGoal(p, d), 0),
+    n, water: g ? sum(r => ((r.ml || 0) >= g ? 1 : 0)) : null, walk: sum(moved), walkPlan: ds.reduce((a, d) => a + walkGoal(p, d), 0),
     str: sum(r => (r.done?.f ? 1 : 0)), strPlan: ds.filter(d => trainDays(p).includes((diff(m, d)) % 7)).length,
     home: sum(r => ['b', 'l', 'd'].filter(k => r.done?.[k] && !r.out?.[k]).length), out: sum(r => Object.keys(r.out || {}).length),
     cans: sum(r => (r.cans || []).reduce((a, c) => a + (c.v || p.volE || 500), 0)), cansPlan: baseMl(p) ? planMl(p, m) ?? baseMl(p) * n : null,
@@ -54,7 +55,7 @@ export function summary(p, m, rec, prevRec = () => ({})) {
   const push = (ok, w, t) => ok && good.push([w, t]);
   push(o.cansPlan !== null && o.cans <= o.cansPlan, 5, o.cans ? `Банки в плане: ${ru(o.cans / 1000, 2)} из ${ru(o.cansPlan / 1000, 2)} л` : 'Неделя без энергетиков и газировки');
   push(o.str > 0, 4, `Силовых: ${o.str}`);
-  push(o.walk > 0, o.walk >= o.walkPlan ? 4 : 1, `Прогулки: ${o.walk} ${pl(o.walk, 'минута', 'минуты', 'минут')}`);
+  push(o.walk > 0, o.walk >= o.walkPlan ? 4 : 1, `Движение: ${o.walk} ${pl(o.walk, 'минута', 'минуты', 'минут')}`);
   push(o.home > 0, o.home >= n * 2 ? 3 : 1, `Еда из дома: ${o.home} ${pl(o.home, 'раз', 'раза', 'раз')}`);
   push(o.water > 0, o.water >= n - 2 ? 3 : 1, `Вода в норме: ${o.water} ${pl(o.water, 'день', 'дня', 'дней')}`);
   push(o.sleep >= 7, 3, `Сон в среднем ${ru(o.sleep || 0)} ч`);
