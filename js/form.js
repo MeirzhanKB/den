@@ -27,10 +27,17 @@ const H1 = 'l70-26 60 30 80-44 90 50 70-22 90 34 80-52 100 40 80-34 80 24', H2 =
 const scene = () => `<div class="scene" aria-hidden="true"><div class="disc"></div><div class="hl a">${hill('h1', 46, H1)}</div><div class="hl b">${hill('h2', 44, H2)}</div><div class="road"><i></i></div><img id="rn" src="img/${matchMedia('(prefers-reduced-motion:reduce)').matches ? 'run-still' : 'run-0'}.webp" alt=""></div>`;
 function runner() {
   const im = el.querySelector('#rn'); if (!im || im.src.includes('still')) return;
-  // Первый кадр виден сразу, ролик включается, когда докачался.
-  const a = new Image(), n = new Image();
-  a.onload = () => { if (!im.isConnected) return; im.src = a.src; n.src = 'img/run-loop.webp'; setTimeout(async () => { try { await n.decode(); if (im.isConnected) im.src = n.src; } catch { /* останется последний кадр */ } }, 4600); };
-  a.src = 'img/run.webp';
+  // Сначала первый кадр, потом короткий лёгкий бег по кругу, а когда докачается большой ролик, человек худеет.
+  const pic = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(src); i.onerror = no; i.src = src; });
+  const show = src => { if (!im.isConnected) throw 0; im.src = src; }, wait = ms => new Promise(r => setTimeout(r, ms));
+  (async () => {
+    try {
+      show(await pic('img/run-a.webp')); const t = performance.now();
+      await pic('img/run.webp'); dispatchEvent(new Event('clip'));
+      await wait(770 - (performance.now() - t) % 770); show('img/run.webp'); // меняем в начале шага, чтобы не было рывка
+      await Promise.all([pic('img/run-loop.webp'), wait(4600)]); show('img/run-loop.webp');
+    } catch { dispatchEvent(new Event('clip')); }
+  })();
 }
 const PAGES = [
   { t: () => (notHome() ? 'Добавь на экран «Домой»' : 'День'),

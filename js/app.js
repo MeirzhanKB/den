@@ -356,7 +356,9 @@ store.failed(() => say('Не сохранилось. Проверь свобод
 try { await store.load(); boot(); navigator.storage?.persist?.().catch(() => {}); } catch { app.innerHTML = '<div class="start"><div class="in"><h1>Хранилище недоступно</h1><p>Открой приложение с экрана «Домой» или выключи частный доступ в Safari.</p></div></div>'; }
 if ('serviceWorker' in navigator) {
   // В Safari до установки на экран «Домой» анимации впрок не качаем: у значка будет своё хранилище.
-  const fill = () => { if (!notHome()) navigator.serviceWorker.ready.then(r => r.active.postMessage('fill')).catch(() => {}); };
+  // Пока на заставке грузится ролик, связь не занимаем.
+  let clip = !q('#rn') || matchMedia('(prefers-reduced-motion: reduce)').matches; addEventListener('clip', () => { clip = true; fill(); });
+  const fill = () => { if (!notHome() && (clip || !q('#rn'))) navigator.serviceWorker.ready.then(r => r.active.postMessage('fill')).catch(() => {}); };
   navigator.serviceWorker.register('sw.js').then(r => document.addEventListener('visibilitychange', () => { if (!document.hidden) { r.update().catch(() => {}); fill(); } })).catch(() => {});
   navigator.serviceWorker.addEventListener('controllerchange', fill); addEventListener('online', fill); fill();
   const again = setInterval(() => saved().then(y => (y ? clearInterval(again) : fill()), () => {}), 15000); // iOS может усыпить загрузку
