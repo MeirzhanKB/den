@@ -3,7 +3,7 @@ import * as store from './store.js';
 import { R, ING, AVOID, URGE, SOURCES } from './data.js';
 import { art } from './art.js';
 import { I, esc, map, sky, sunAt } from './ui.js';
-import { startForm, formClick, formInput } from './form.js';
+import { startForm, formClick, formInput, notHome } from './form.js';
 import { more } from './more.js';
 import * as T from './train.js';
 
@@ -248,8 +248,11 @@ function setSheet() {
   const s = store.get('settings', {}), t = s.theme || 'dark';
   sheet('Настройки', '', `<div class="card"><h3>Тема</h3><div class="seg" style="background:var(--card2)">${map([['dark', 'Тёмная'], ['light', 'Светлая'], ['auto', 'Как в iOS']], x => `<button data-a="theme" data-v="${x[0]}" aria-pressed="${t === x[0]}">${x[1]}</button>`)}</div></div>
 <div class="opts">${opt('form', 'form', 'Изменить анкету', '')}${opt('rem', 'bell', 'Напоминания', '')}${opt('export', 'save', 'Сохранить копию в файл', s.saved ? 'Последняя: ' + dm(s.saved) : 'Копии ещё нет')}${opt('import', 'load', 'Загрузить копию', '')}${opt('src', 'book', 'Источники цифр', '')}</div>
-<p><small>Записи лежат только на этом телефоне.</small></p><button class="link bad" data-a="wipe">Удалить все записи</button>`);
+<p><small>Записи лежат только на этом телефоне.<span id="off"></span></small></p><button class="link bad" data-a="wipe">Удалить все записи</button>`);
+  offline();
 }
+async function saved() { const k = (await caches.keys()).find(x => x.startsWith('den-m-')); return !!k && !!await (await caches.open(k)).match('done'); }
+const offline = () => saved().then(y => { const el = q('#off'); if (el) el.textContent = y ? ' Без интернета работает всё.' : ' Анимации ещё загружаются.'; }, () => {});
 const dark = matchMedia('(prefers-color-scheme:dark)');
 function theme() {
   const t = store.get('settings', {}).theme || 'dark', x = t === 'auto' ? (dark.matches ? 'dark' : 'light') : t;
@@ -351,4 +354,10 @@ document.addEventListener('visibilitychange', () => {
 setInterval(() => { if (!document.hidden && S.tab === 'day' && !q('.start') && !app.classList.contains('open')) { const t = P.logicalToday(); if (t !== S.today) { if (S.d === S.today) S.d = t; S.today = t; } draw(); } }, 6e4);
 store.failed(() => say('Не сохранилось. Проверь свободное место и нажми ещё раз'));
 try { await store.load(); boot(); navigator.storage?.persist?.().catch(() => {}); } catch { app.innerHTML = '<div class="start"><div class="in"><h1>Хранилище недоступно</h1><p>Открой приложение с экрана «Домой» или выключи частный доступ в Safari.</p></div></div>'; }
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(r => document.addEventListener('visibilitychange', () => { if (!document.hidden) r.update().catch(() => {}); })).catch(() => {});
+if ('serviceWorker' in navigator) {
+  // В Safari до установки на экран «Домой» анимации впрок не качаем: у значка будет своё хранилище.
+  const fill = () => { if (!notHome()) navigator.serviceWorker.ready.then(r => r.active.postMessage('fill')).catch(() => {}); };
+  navigator.serviceWorker.register('sw.js').then(r => document.addEventListener('visibilitychange', () => { if (!document.hidden) { r.update().catch(() => {}); fill(); } })).catch(() => {});
+  navigator.serviceWorker.addEventListener('controllerchange', fill); addEventListener('online', fill); fill();
+  const again = setInterval(() => saved().then(y => (y ? clearInterval(again) : fill()), () => {}), 15000); // iOS может усыпить загрузку
+}

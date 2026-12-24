@@ -11,7 +11,7 @@ const pick = (k, L) => `<div class="chips">${map(L, ([v, n]) => `<button id="p-$
 const num = (k, label, ph, unit) => `<div class="f"><label for="i-${k}">${label}</label><input id="i-${k}" data-in="${k}" inputmode="decimal" autocomplete="off" placeholder="${ph}" value="${esc(String(D[k] ?? '').replace('.', ','))}" aria-label="${label}, ${unit}"></div>`;
 const time = (k, label) => `<div class="f"><label for="i-${k}">${label}</label><input type="time" id="i-${k}" data-in="${k}" value="${esc(D[k])}"></div>`;
 
-const notHome = () => 'standalone' in navigator && !navigator.standalone && navigator.maxTouchPoints > 1;
+export const notHome = () => 'standalone' in navigator && !navigator.standalone && navigator.maxTouchPoints > 1;
 const starts = () => {
   const t = P.logicalToday(), L = [[t, 'Сегодня']]; let m = P.monday(P.add(t, 7));
   for (let i = 0; i < 3; i++, m = P.add(m, 7)) L.push([m, P.toD(m).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })]);
@@ -24,10 +24,13 @@ const drink = (k, vol, label) => `<div class="card"><div class="por"><h3>${label
 // Рисунок гор повторён дважды одной линией, поэтому шва при прокрутке нет.
 const hill = (h, y, step) => `<svg viewBox="0 0 1600 100" preserveAspectRatio="none"><path d="M0 100V${y}${step}${step}V100z" fill="var(--${h})"/></svg>`;
 const H1 = 'l70-26 60 30 80-44 90 50 70-22 90 34 80-52 100 40 80-34 80 24', H2 = 'q100-44 200 0t200 0t200 0t200 0';
-const scene = () => `<div class="scene" aria-hidden="true"><div class="disc"></div><div class="hl a">${hill('h1', 46, H1)}</div><div class="hl b">${hill('h2', 44, H2)}</div><div class="road"><i></i></div><img id="rn" src="img/${matchMedia('(prefers-reduced-motion:reduce)').matches ? 'run-still' : 'run'}.webp" alt=""></div>`;
+const scene = () => `<div class="scene" aria-hidden="true"><div class="disc"></div><div class="hl a">${hill('h1', 46, H1)}</div><div class="hl b">${hill('h2', 44, H2)}</div><div class="road"><i></i></div><img id="rn" src="img/${matchMedia('(prefers-reduced-motion:reduce)').matches ? 'run-still' : 'run-0'}.webp" alt=""></div>`;
 function runner() {
   const im = el.querySelector('#rn'); if (!im || im.src.includes('still')) return;
-  im.onload = () => { im.onload = null; const n = new Image(); n.src = 'img/run-loop.webp'; setTimeout(async () => { await n.decode().catch(() => {}); if (im.isConnected) im.src = n.src; }, 4580); };
+  // Первый кадр виден сразу, ролик включается, когда докачался.
+  const a = new Image(), n = new Image();
+  a.onload = () => { if (!im.isConnected) return; im.src = a.src; n.src = 'img/run-loop.webp'; setTimeout(async () => { try { await n.decode(); if (im.isConnected) im.src = n.src; } catch { /* останется последний кадр */ } }, 4600); };
+  a.src = 'img/run.webp';
 }
 const PAGES = [
   { t: () => (notHome() ? 'Добавь на экран «Домой»' : 'День'),
