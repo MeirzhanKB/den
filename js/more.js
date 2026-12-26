@@ -4,6 +4,7 @@ import * as T from './train.js';
 import * as B from './body.js';
 import * as X from './activity.js';
 import { R, GEAR } from './data.js';
+import { men } from './men.js';
 import { I, esc, map } from './ui.js';
 
 const { ru, pl, add } = P;
@@ -30,7 +31,6 @@ export function more(C) {
   const ringDays = p => T.trainDays(p).map(i => DS[i]).join(' и ');
   const steps = () => X.clean(store.get('steps', {}));
   const real = () => P.iso(new Date()); // шаги в «Здоровье» идут по календарным суткам
-  const RUN = 'shortcuts://run-shortcut?name=' + encodeURIComponent('Шаги');
   function rings(L) { // как в «Фитнесе»: снаружи шаги, внутри минуты и вода
     return `<svg class="rings" viewBox="0 0 160 160" role="img" aria-label="${map(L, x => `${x.n}: ${Math.round(x.v * 100)}%. `)}">${map(L, (x, i) => { const R0 = 70 - i * 21, c = 2 * Math.PI * R0, v = Math.min(1, x.v); return `<g fill="none" stroke-width="17" stroke="var(${x.c})" transform="rotate(-90 80 80)"><circle cx="80" cy="80" r="${R0}" opacity=".2"/>${v > 0 ? `<circle class="arc" cx="80" cy="80" r="${R0}" stroke-linecap="round" stroke-dasharray="${(c * v).toFixed(1)} ${(c * 2).toFixed(1)}" style="--c:${(c * v).toFixed(1)}"/>` : ''}</g>`; })}</svg>`;
   }
@@ -38,10 +38,10 @@ export function more(C) {
   function drawMove(v, fresh) {
     const p = prof(), d = S.today, g = P.walkGoal(p, d), r = rec(d), mv = X.moved(r), w = r.walk || 0, tw = store.get('walk', {}), on = tw.start, m = P.monday(d);
     const wk = [0, 1, 2, 3, 4, 5, 6].map(i => rec(add(m, i))), sum = wk.reduce((a, x) => a + X.moved(x), 0), str = wk.filter(x => x.done?.f).length;
-    const L = T.session(p, d), y = q('.view', v)?.scrollTop || 0, first = T.moves(p, d)[0], s = steps(), t = real(), n = s.d[t] || 0, sg = X.stepGoal(s, t), wg = P.waterGoal(p), ask = Date.now() - (store.get('stepask', {}).t || 0) < 9e5;
+    const L = T.session(p, d), y = q('.view', v)?.scrollTop || 0, first = T.moves(p, d)[0], s = steps(), t = real(), n = s.d[t] || 0, sg = X.stepGoal(s, t), wg = P.waterGoal(p), y1 = sync().t, old = y1 && Date.now() / 1000 - y1 > 86400;
     const R3 = [{ n: 'Шаги', v: n / sg, c: '--or', t: `${ru(n)} <small>из ${ru(sg)}</small>` }, { n: 'Минуты', v: mv / g, c: '--mn', t: `${mv} <small>из ${g}</small>` }, wg && { n: 'Вода', v: (r.ml || 0) / wg, c: '--wa', t: `${litres(r.ml || 0)} <small>из ${litres(wg)} л</small>` }].filter(Boolean);
     v.innerHTML = `<div class="view${fresh ? ' fresh' : ''}"><header class="head"><div class="t"><h1>Движение</h1></div></header><div class="wrap">
-<section class="card num"><div class="act">${rings(R3)}<dl>${map(R3, x => `<div><dt style="--k:var(${x.c})">${x.n}</dt><dd>${x.t}</dd></div>`)}</dl></div><div class="row wd" style="margin-top:16px">${!s.ok ? `<button class="btn go" id="sset" data-a="stepset">Подключить шаги</button>` : ask ? `<button class="btn go" id="sput" data-a="stepput">Вставить шаги</button>` : `<a class="btn go" id="sget" href="${RUN}" data-a="stepask">Обновить шаги</a>`}<button class="btn" id="sman" data-a="stepman">Вписать</button></div></section>
+<section class="card num"><div class="act">${rings(R3)}<dl>${map(R3, x => `<div><dt style="--k:var(${x.c})">${x.n}</dt><dd>${x.t}</dd></div>`)}</dl></div>${!y1 ? `<div class="row wd" style="margin-top:16px"><button class="btn go" id="sset" data-a="stepset">Подключить шаги</button><button class="btn" id="sman" data-a="stepman">Вписать</button></div>` : old ? `<p>Последние шаги пришли: ${when(y1)}</p><button class="btn wide" id="sset" data-a="stepset" style="margin-top:12px">Проверить подключение</button>` : `<small id="syn">Шаги из «Здоровья», ${when(y1)}</small>`}</section>
 <section class="card num"><h2>${on ? X.sportOf(tw.k || 'walk') : 'Прогулка'}</h2><p class="big" style="margin-top:12px">${on ? `<span id="wt">${C.walkClock(on)}</span>` : `${w} <small>из ${g} минут</small>`}</p><div class="row" style="margin-top:16px"><button class="btn go" id="wgo" data-a="${on ? 'walkstop' : 'walkstart'}">${on ? 'Закончить' : 'Начать'}</button>${on ? '' : `<button class="btn" id="w10" data-a="walk" data-n="10">+10 минут</button>`}</div>${on ? '' : `<button class="btn wide" id="sport" data-a="sport" style="margin-top:10px">Другая тренировка</button>`}${on || !w ? '' : `<button class="link" id="wm" data-a="walk" data-n="-10">Убрать 10 минут</button>`}<small>За неделю ${sum} ${pl(sum, 'минута', 'минуты', 'минут')}, ориентир ВОЗ 150</small></section>
 ${stepCard(s, t, sg)}
 <section class="card duo"><div><h2>Силовая</h2><p>${T.isTrain(p, d) ? 'Сегодня' : ringDays(p)}, ${mn(T.minutes(L))}</p><p>На неделе: ${str}</p><button class="btn go" id="tgo" data-a="train">Начать</button></div><img src="${still(first)}" alt=""></section>
@@ -54,26 +54,53 @@ ${stepCard(s, t, sg)}
   function stepCard(s, t, sg) {
     if (!Object.keys(s.d).length) return '';
     const mon = S.sv === 'm', k = x => (x ? ru(x / 1000) : ''), tr = X.trend(s, t), ds = [6, 5, 4, 3, 2, 1, 0].map(i => add(t, -i)), B0 = mon ? X.weeks(s, t).map((x, i, a) => ({ v: x.v, on: i === a.length - 1, l: P.toD(x.m).toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit' }) })) : ds.map(x => ({ v: s.d[x] || 0, on: x === t, l: DS[P.dow(x)] })), top = Math.max(sg, ...B0.map(x => x.v));
-    return `<section class="card num"><h2>Шаги</h2><div class="seg" style="background:var(--card2)">${map([['w', 'Неделя'], ['m', 'Месяц']], x => `<button id="sv-${x[0]}" data-a="stepview" data-v="${x[0]}" aria-pressed="${(mon ? 'm' : 'w') === x[0]}">${x[1]}</button>`)}</div><ol class="bars st">${map(B0, x => `<li class="${x.on ? 'on' : ''}"><b>${k(x.v)}</b><i ${x.v ? '' : 'class="z"'} style="height:${x.v / top * 84}px"></i>${x.l}</li>`)}</ol><small>${mon ? 'Тысяч шагов в день, в среднем за неделю' : 'Тысяч шагов в день'}</small>${tr.a ? `<p>В среднем ${ru(tr.a)}${tr.by ? `, на ${ru(Math.abs(tr.by))} ${tr.by > 0 ? 'больше' : 'меньше'}, чем неделей раньше` : ''}</p>` : ''}</section>`;
+    return `<section class="card num"><h2>Шаги</h2><div class="seg" style="background:var(--card2)">${map([['w', 'Неделя'], ['m', 'Месяц']], x => `<button id="sv-${x[0]}" data-a="stepview" data-v="${x[0]}" aria-pressed="${(mon ? 'm' : 'w') === x[0]}">${x[1]}</button>`)}</div><ol class="bars st">${map(B0, x => `<li class="${x.on ? 'on' : ''}"><b>${k(x.v)}</b><i ${x.v ? '' : 'class="z"'} style="height:${x.v / top * 84}px"></i>${x.l}</li>`)}</ol><small>${mon ? 'Тысяч шагов в день, в среднем за неделю' : 'Тысяч шагов в день'}</small>${tr.a ? `<p>В среднем ${ru(tr.a)}${tr.by ? `, на ${ru(Math.abs(tr.by))} ${tr.by > 0 ? 'больше' : 'меньше'}, чем неделей раньше` : ''}</p>` : ''}${sync().t ? '<button class="link" id="sman" data-a="stepman">Вписать или сменить цель</button>' : ''}</section>`;
   }
 
-  /* ── Шаги из «Здоровья»: команда копирует числа, приложение вставляет ── */
-  const HOW = [['Нажми «Создать команду». Добавь действие <b>Найти образцы здоровья</b>'], ['В нём выбери: тип <b>Шаги</b>, дата начала <b>за последние 7 дней</b>, сортировка по дате начала, <b>сначала старые</b>, группировать по <b>дням</b>, <b>заполнить пропуски</b>'], ['Добавь действие <b>Объединить текст</b>'], ['Добавь действие <b>Скопировать в буфер обмена</b>'], ['Назови команду <b>Шаги</b> и запусти один раз. Разреши доступ к «Здоровью»']];
-  const stepSet = () => sheet('Подключить шаги', 'Шаги считает сам айфон. Команду создаёшь один раз.', `<div class="card"><ol class="how st">${map(HOW, (x, i) => `<li><b>${i + 1}</b><span>${x[0]}</span></li>`)}</ol></div><a class="btn wide" href="shortcuts://create-shortcut">Создать команду</a>`, `<button class="btn go wide" data-a="stepok">Команда готова</button>`);
-  const stepMan = () => { const s = steps(), t = real(); sheet('Шаги', '', `<div class="g2">${fld('t-n', 'Шагов', s.d[t] || '', 'inputmode="numeric"')}${fld('t-d', 'Дата', t, `type="date" max="${t}"`)}</div>${fld('t-g', 'Цель в день', X.stepGoal(s, t), 'inputmode="numeric"')}<p class="err" id="t-e" role="alert"></p>${s.ok ? `<button class="link" data-a="stepset">Как настроить команду</button>` : ''}`, `<button class="btn go wide" data-a="stepsave">Записать</button>`); };
+  /* ── Шаги из «Здоровья»: айфон сам отправляет числа, приложение забирает их при открытии ── */
+  const BOX = 'https://ntfy.sh/', sync = () => store.get('sync', {}), addr = () => { let y = sync(); if (!y.id) { y = { id: 'den-' + [...crypto.getRandomValues(new Uint8Array(12))].map(x => x.toString(16).padStart(2, '0')).join('') }; store.set('sync', y); } return BOX + y.id; };
+  const when = t => { const n = new Date(t * 1000), d = P.iso(n), h = P.hhmm(n.getHours() * 60 + n.getMinutes()); return d === real() ? h : d === add(real(), -1) ? 'вчера в ' + h : dm(d); };
+  const HOW = [['Команда', [
+    'Нажми «Создать команду». Добавь <b>Найти образцы здоровья</b>: тип <b>Шаги</b>, дата начала <b>за последние 7 дней</b>, сортировка по дате начала, <b>сначала старые</b>, группировать по <b>дням</b>, <b>заполнить пропуски</b>',
+    'Добавь <b>Объединить текст</b>',
+    'Добавь <b>Получить содержимое URL</b>. Вставь адрес, он уже скопирован. Раскрой настройки: метод <b>POST</b>, тело запроса <b>Файл</b>, файл <b>Объединённый текст</b>',
+    'Назови команду <b>Шаги</b> и запусти. На все вопросы: <b>разрешать всегда</b>']], ['Автозапуск', [
+    'Открой вкладку <b>Автоматизация</b>, создай новую: <b>Приложение</b>. Выбери 2–3, которые открываешь каждый день, и <b>Открыто</b>',
+    'Включи запуск <b>без вопроса</b> и выбери команду <b>Шаги</b>']]];
+  function stepSet() {
+    addr(); let n = 0; const y = sync();
+    sheet('Автоматические шаги', 'Настроишь один раз, дальше они приходят сами.', `${map(HOW, h => `<div class="card"><h3>${h[0]}</h3><ol class="how st">${map(h[1], x => `<li><b>${++n}</b><span>${x}</span></li>`)}</ol>${n === 4 ? `<a class="btn wide" id="mk" href="shortcuts://create-shortcut" data-a="stepcopy" style="margin-top:8px">Создать команду</a><button class="link" id="cp" data-a="stepcopy" data-say="1">Скопировать адрес</button><small>Команда «Шаги» уже есть? Замени в ней «Скопировать в буфер обмена» на пункт 3.</small>` : ''}</div>`)}<p><small>Число шагов идёт через бесплатный сервис ntfy.sh под случайным именем и хранится там 12 часов. Вес и всё остальное остаётся на телефоне.</small></p>${y.t ? '<button class="link bad" data-a="stepoff">Отключить</button>' : ''}<p class="err" id="y-e" role="alert"></p>`, `<button class="btn go wide" id="chk" data-a="stepcheck">Проверить</button>`);
+  }
+  let last = 0, busy = null;
+  async function load(ask) { // 'ok' есть новые, 'same' ничего нового, 'bad' пришло не то, 'net' нет связи
+    const y = sync(); if (!y.id) return 'same';
+    if (!ask && Date.now() - last < 15e3) return 'same'; last = Date.now();
+    let got = null; // отправленное число видно в ящике через 1–2 секунды, поэтому спрашиваем не один раз
+    for (let i = 0; !got && i < (ask ? 4 : 2); i++) {
+      if (i) await new Promise(r => setTimeout(r, ask ? 1500 : 3000));
+      try { const r = await fetch(`${BOX}${y.id}/json?poll=1&since=latest`, { cache: 'no-store', signal: AbortSignal.timeout?.(9000) }); if (!r.ok) return 'net'; got = X.mail(await r.text(), y.t); } catch { return 'net'; }
+    }
+    if (!got || sync().id !== y.id) return 'same';
+    const s = X.receive(store.get('steps', {}), got.text, P.iso(new Date(got.t * 1000))); if (!s) return 'bad';
+    store.set('steps', s); store.set('sync', { id: y.id, t: got.t });
+    if (!y.t) { const n = s.d[real()]; if (q('#chk')) close(); say(n ? `Подключено. Сегодня ${ru(n)} ${pl(n, 'шаг', 'шага', 'шагов')}` : 'Шаги подключены'); }
+    if (S.tab === 'move' && q('#v') && !q('.start')) draw();
+    return 'ok';
+  }
+  const pull = ask => (busy = busy || load(ask).finally(() => { busy = null; }));
+  async function stepCheck() {
+    const e = q('#y-e'); e.textContent = 'Проверяю…'; const r = await pull(true), el = q('#y-e'); if (!el) return;
+    if (r === 'ok') { close(); return say('Шаги приходят'); }
+    el.textContent = r === 'net' ? 'Нет связи. Проверь интернет' : r === 'bad' ? 'Пришло не то. Проверь пункты 1 и 2' : sync().t ? `Нового пока нет. Последние шаги: ${when(sync().t)}` : 'Пока пусто. Запусти команду «Шаги» и вернись сюда';
+    el.scrollIntoView({ block: 'end' });
+  }
+  const stepMan = () => { const s = steps(), t = real(); sheet('Шаги', '', `<div class="g2">${fld('t-n', 'Шагов', s.d[t] || '', 'inputmode="numeric"')}${fld('t-d', 'Дата', t, `type="date" max="${t}"`)}</div>${fld('t-g', 'Цель в день', X.stepGoal(s, t), 'inputmode="numeric"')}<p class="err" id="t-e" role="alert"></p>${sync().t ? '<button class="link" data-a="stepset">Автоматические шаги</button>' : ''}`, `<button class="btn go wide" data-a="stepsave">Записать</button>`); };
   function stepSave() {
     const whole = id => { const x = q(id).value.replace(/[\s\u00a0.,]/g, ''); return x === '' ? null : /^\d+$/.test(x) ? +x : NaN; }, n = whole('#t-n'), g = whole('#t-g'), d = q('#t-d').value, e = t => { q('#t-e').textContent = t; };
     if (n !== null && !(n >= 0 && n <= 100000)) return e('Проверь число шагов'); if (g !== null && !(g >= 1000 && g <= 50000)) return e('Цель: от 1 000 до 50 000'); if (!P.isDate(d) || d > real()) return e('Проверь дату');
     const auto = X.stepGoal({ ...steps(), goal: 0 }, real());
     close(); change('steps', o => { Object.assign(o, X.clean(o)); o.d = { ...o.d }; o.m = { ...o.m }; if (n) { if (o.d[d] !== n) o.m[d] = 1; o.d[d] = n; } else if (n === 0) { delete o.d[d]; delete o.m[d]; } if (g && g !== auto) o.goal = g; else delete o.goal; }, n ? `Записал: ${ru(n)} ${pl(n, 'шаг', 'шага', 'шагов')}` : 'Записал');
   }
-  async function stepPut(text) {
-    if (typeof text !== 'string') { try { text = await navigator.clipboard.readText(); } catch { return pasteSheet(); } }
-    const got = X.parseSteps(text, real()); if (!got) return pasteSheet(text.trim() ? 'Здесь не шаги. Запусти команду «Шаги» ещё раз' : 'Буфер пуст. Запусти команду «Шаги»');
-    store.set('stepask', {}); if (app.classList.contains('open')) close();
-    const n = got[real()]; change('steps', o => { Object.assign(o, X.mergeSteps(o, got), { ok: 1 }); }, n ? `Сегодня ${ru(n)} ${pl(n, 'шаг', 'шага', 'шагов')}` : 'Шаги обновлены');
-  }
-  const pasteSheet = err => sheet('Вставить шаги', '', `<div class="f"><label for="p-t">Нажми на поле и выбери «Вставить»</label><textarea id="p-t" rows="4" inputmode="none"></textarea></div><p class="err" id="p-e" role="alert">${err || ''}</p><a class="btn wide" href="${RUN}">Запустить команду «Шаги»</a><button class="link" data-a="stepset">Как настроить команду</button>`, `<button class="btn go wide" data-a="steptext">Готово</button>`);
 
   /* ── Тренировки по видам ── */
   function sportSheet() {
@@ -160,7 +187,8 @@ ${weightCard(p)}
 ${stp || sm.any ? `<section class="card"><h2>${stp ? 'Шаг недели' : lastM === m ? 'Итоги недели' : 'Итоги прошлой недели'}</h2>${stp ? `<p class="stp">${esc(stp.t)}</p>` : ''}${sm.any ? `<button class="btn wide" id="wsum" data-a="sum" data-m="${lastM}" style="margin-top:14px">${stp && lastM !== m ? 'Итоги прошлой недели' : 'Посмотреть'}</button>` : ''}</section>` : ''}
 ${P.baseMl(p) ? `<section class="card num"><h2>${w ? `Банки: ${litres(used)} из ${litres(bud)} л` : `Банки: план с ${dm(p.start)}`}</h2><ol class="bars c">${map([1, 2, 3, 4, 5, 6, 7], i => `<li class="${Math.min(w, 7) === i ? 'on' : ''}"><b>${litres(P.weekMl(p, i))}</b><i style="height:${P.weekMl(p, i) / P.weekMl(p, 1) * 84}px"></i>${i}</li>`)}</ol><small>Литров в неделю, по неделям плана</small>${okN ? `<p>Тянуло, но обошёлся: ${okN} ${pl(okN, 'раз', 'раза', 'раз')} за 30 дней</p>` : ''}</section>` : ''}
 <section class="card num"><h2>Сон</h2>${hs.some(Boolean) ? `<ol class="bars s">${map(days, (x, i) => `<li class="${x === d ? 'on' : ''}"><b>${hs[i] ? ru(hs[i]) : ''}</b><i ${hs[i] ? '' : 'class="z"'} style="height:${(hs[i] || 0) / 10 * 84}px"></i>${DS[P.dow(x)]}</li>`)}</ol><small>Часов за ночь. Норма от 7 (CDC)</small>` : ''}${md.length ? `<p>Настроение: ${B.MOOD[Math.round(md.reduce((a, b) => a + b, 0) / md.length) - 1].toLowerCase()}</p>` : ''}<button class="btn wide" id="sadd" data-a="sleep" style="margin-top:14px">Записать сон и настроение</button></section>
-<section class="card num"><h2>Вода</h2>${g ? '' : '<p>Норму назовёт врач</p>'}<ol class="bars">${map(days, (x, i) => `<li class="${x === d ? 'on' : ''}"><b>${ml[i] ? litres(ml[i]) : ''}</b><i ${ml[i] ? '' : 'class="z"'} style="height:${ml[i] / top * 84}px"></i>${DS[P.dow(x)]}</li>`)}</ol>${g ? `<small>Литров в день, цель ${litres(g)}</small>` : ''}</section></div></div>`;
+<section class="card num"><h2>Вода</h2>${g ? '' : '<p>Норму назовёт врач</p>'}<ol class="bars">${map(days, (x, i) => `<li class="${x === d ? 'on' : ''}"><b>${ml[i] ? litres(ml[i]) : ''}</b><i ${ml[i] ? '' : 'class="z"'} style="height:${ml[i] / top * 84}px"></i>${DS[P.dow(x)]}</li>`)}</ol>${g ? `<small>Литров в день, цель ${litres(g)}</small>` : ''}</section>
+${opt('men', 'doc', 'Мужское здоровье', '')}</div></div>`;
     q('.view', v).scrollTop = y;
   }
 
@@ -247,11 +275,11 @@ ${P.baseMl(p) ? `<section class="card num"><h2>${w ? `Банки: ${litres(used)
     odel: x => { const sw = store.get('swaps', {}); store.set('swaps', Object.fromEntries(Object.entries(sw).filter(([, v]) => v !== x.id))); change('mine', m => { m.l = m.l.filter(y => y.id !== x.id); }); P.syncMine(mine()); close(); draw(); say('Блюдо удалено'); },
     out: outSheet, oput: x => { q('#u-n').value = x.v; }, outsave: () => { const n = clean(q('#u-n').value) || 'Не из меню', { d, slot } = S.out; close(); change('day-' + d, r => { r.out = { ...r.out, [slot]: { n } }; r.done = { ...r.done, [slot]: true }; }, 'Записал: ' + n); },
     outdel: () => { const { d, slot } = S.ctx; close(); change('day-' + d, r => { delete r.out[slot]; r.done = { ...r.done, [slot]: false }; }, 'Вернул блюдо из меню'); },
-    stepset: stepSet, stepman: stepMan, stepsave: stepSave, stepput: () => stepPut(), steptext: () => stepPut(q('#p-t').value), stepview: x => { S.sv = x.v; draw(); },
-    stepok: () => { close(); store.set('steps', { ...steps(), ok: 1 }); store.set('stepask', { t: Date.now() }); draw(); q('.view').scrollTop = 0; }, stepask: () => { store.set('stepask', { t: Date.now() }); setTimeout(draw, 700); },
+    men: x => { const [t, s, b] = men(x.v || 'fat'); if (x.v) { q('.sheet .body').innerHTML = b; q('.sheet .body').scrollTop = 0; } else sheet(t, s, b); },
+    stepset: stepSet, stepman: stepMan, stepsave: stepSave, stepcheck: stepCheck, stepoff: () => { store.set('sync', {}); close(); draw(); say('Автоматические шаги отключены'); }, stepcopy: x => navigator.clipboard.writeText(addr()).then(() => { if (x.say) say('Адрес скопирован'); }, () => say('Не получилось скопировать')), stepview: x => { S.sv = x.v; draw(); },
     sport: sportSheet, sportk: x => { S.sp = x.k; q('#sk').innerHTML = kinds(); }, sportsave: sportSave, sportgo: () => C.act('walkstart', { k: S.sp }), hist: histSheet,
     histdel: x => { change('day-' + x.d, r => { if (x.k === 'walk') r.walk = 0; else if (x.k === 'f') r.done = { ...r.done, f: false }; else r.tr = r.tr.filter((_, i) => i !== +x.i); }, 'Удалил запись'); histSheet(); say('Удалил запись', true); },
     rem: remSheet, remcopy: () => navigator.clipboard.writeText(remind().map(x => `${x[0]} ${x[1]} (${x[2]})`).join('\n')).then(() => { close(); say('Список скопирован'); }, () => say('Не получилось скопировать'))
   };
-  return { actions, drawMove, drawProg, extras, gearCard, sleep, mine, weights, playing: () => !!pl8, stop };
+  return { actions, pull, synced: () => !!sync().t, drawMove, drawProg, extras, gearCard, sleep, mine, weights, playing: () => !!pl8, stop };
 }

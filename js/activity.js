@@ -7,7 +7,7 @@ export const trMin = r => (r.tr || []).reduce((a, x) => a + (+x.m || 0), 0);
 export const moved = r => (+r.walk || 0) + trMin(r); // минуты за день: прогулки и тренировки
 
 /* ── Шаги ── */
-export const clean = s => ({ d: s?.d || {}, m: s?.m || {}, ...(s?.goal ? { goal: s.goal } : {}), ...(s?.ok ? { ok: 1 } : {}) });
+export const clean = s => ({ d: s?.d || {}, m: s?.m || {}, ...(s?.goal ? { goal: s.goal } : {}) });
 // Текст из команды «Шаги»: по числу на день, старые сверху, последнее число за сегодня. Формат «5432 count», «5 432» или «5,432».
 export function parseSteps(text, today = iso(new Date())) {
   const L = String(text ?? '').split(/[\n;]+/).map(s => s.trim()).filter(Boolean);
@@ -24,11 +24,23 @@ export function parseSteps(text, today = iso(new Date())) {
   const t = v.slice(-7), out = {}; t.forEach((n, i) => { if (n) out[add(today, i - t.length + 1)] = n; });
   return Object.keys(out).length ? out : null;
 }
-// Здоровье главнее записанного руками, а неполный день не уменьшает уже полученное.
+// Здоровье главнее записанного руками. Самый ранний день в отчёте может быть неполным: он не уменьшает уже полученное.
 export function mergeSteps(s, days) {
-  const o = clean(s), d = { ...o.d }, m = { ...o.m };
-  for (const [k, n] of Object.entries(days)) { d[k] = m[k] ? n : Math.max(d[k] || 0, n); delete m[k]; }
+  const o = clean(s), d = { ...o.d }, m = { ...o.m }, first = Object.keys(days).sort()[0];
+  for (const [k, n] of Object.entries(days)) { d[k] = k === first && !m[k] ? Math.max(d[k] || 0, n) : n; delete m[k]; }
   return { ...o, d, m };
+}
+// Ответ почтового ящика ntfy: последнее сообщение новее уже прочитанного.
+export function mail(text, after = 0) {
+  let out = null;
+  for (const l of String(text ?? '').split('\n')) { let j = null; try { j = JSON.parse(l); } catch { continue; } if (j?.event === 'message' && j.time > after && typeof j.message === 'string') out = { t: j.time, text: j.message }; }
+  return out;
+}
+// После полуночи сегодняшнего числа в отчёте может ещё не быть: сверяем с тем, что уже знаем о прошлых днях.
+export function receive(s, text, today) {
+  const a = parseSteps(text, today), b = parseSteps(text, add(today, -1)); if (!a) return null;
+  const o = clean(s), hit = x => Object.entries(x).filter(([k, n]) => k < add(today, -1) && !o.m[k] && o.d[k] === n).length;
+  return mergeSteps(s, hit(b) > hit(a) ? b : a);
 }
 export const avg = a => (a.length ? Math.round(a.reduce((x, y) => x + y, 0) / a.length) : 0);
 export const span = (s, from, n) => Array.from({ length: n }, (_, i) => clean(s).d[add(from, i)] || 0);
@@ -56,5 +68,5 @@ export function awards(days, s) { // days: [[дата, запись дня]]
 export function checkSteps(s) { // из файла копии
   const o = clean(s), d = {}, m = {};
   for (const [k, n] of Object.entries(o.d)) if (isDate(k) && +n > 0 && +n <= 100000) { d[k] = Math.round(+n); if (o.m[k]) m[k] = 1; }
-  return { d, m, ...(o.goal >= 1000 && o.goal <= 50000 ? { goal: Math.round(+o.goal) } : {}), ...(o.ok ? { ok: 1 } : {}) };
+  return { d, m, ...(o.goal >= 1000 && o.goal <= 50000 ? { goal: Math.round(+o.goal) } : {}) };
 }

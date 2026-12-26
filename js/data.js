@@ -345,5 +345,16 @@ export const SOURCES = [
   ['Взвешиваться раз в неделю или каждый день одинаково полезно', 'Исследование, 2015', 'https://www.ncbi.nlm.nih.gov/pmc/articles/PMC4546162/'],
   ['Умные весы точны в весе и ошибаются в проценте жира', 'Исследование, 2021', 'https://www.ncbi.nlm.nih.gov/pmc/articles/PMC8122302/'],
   ['Манжета не по размеру искажает давление', 'American Heart Association', 'https://newsroom.heart.org/news/study-finds-blood-pressure-cuff-size-matters-affects-blood-pressure-readings'],
-  ['Готовая еда: в холодильник за 2 часа, хранить 3–4 дня', 'USDA', 'https://www.fsis.usda.gov/food-safety/safe-food-handling-and-preparation/food-safety-basics/leftovers-and-food-safety']
+  ['Готовая еда: в холодильник за 2 часа, хранить 3–4 дня', 'USDA', 'https://www.fsis.usda.gov/food-safety/safe-food-handling-and-preparation/food-safety-basics/leftovers-and-food-safety'],
+  ['Жир над лобком скрывает орган обычного размера, похудение помогает', 'Cleveland Clinic', 'https://my.clevelandclinic.org/health/articles/buried-penis'],
+  ['Жир над лобком может остаться и после похудения', 'Обзор урологов, 2018', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC6127540/'],
+  ['Средняя длина 9,2 см в покое и 13,1 см в эрекции', 'BJU International, 2015', 'https://pubmed.ncbi.nlm.nih.gov/25487360/'],
+  ['Упражнения не сжигают жир в одном месте', 'Human Movement, 2022', 'https://doi.org/10.5114/hm.2022.110373'],
+  ['Увеличение у здоровых мужчин: доказательства слабые', 'Sexual Medicine Reviews, 2020', 'https://pubmed.ncbi.nlm.nih.gov/31027932/'],
+  ['Неделя сна по 5 часов: тестостерон ниже на 10–15%, 10 мужчин', 'JAMA, 2011, архив CDC', 'https://stacks.cdc.gov/view/cdc/212252'],
+  ['Похудение повышает тестостерон', 'European Journal of Endocrinology, 2013', 'https://pubmed.ncbi.nlm.nih.gov/23482592/'],
+  ['160 минут движения в неделю полгода улучшают эрекцию', 'Sexual Medicine, 2018', 'https://pubmed.ncbi.nlm.nih.gov/29661646/'],
+  ['Что снижает влечение: стресс, алкоголь, болезни, лекарства', 'NHS 111 Wales', 'https://111.wales.nhs.uk/lossoflibido/?locale=en'],
+  ['Тестостерон лечат только при жалобах и низких анализах', 'Endocrine Society, 2018', 'https://pubmed.ncbi.nlm.nih.gov/29562364/'],
+  ['Скрытые лекарства в «натуральных» средствах для потенции', 'FDA', 'https://www.fda.gov/drugs/medication-health-fraud-notifications/sexual-enhancement-and-energy-product-notifications']
 ];

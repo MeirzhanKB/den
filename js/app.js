@@ -249,7 +249,7 @@ function setSheet() {
   const s = store.get('settings', {}), t = s.theme || 'dark';
   sheet('Настройки', '', `<div class="card"><h3>Тема</h3><div class="seg" style="background:var(--card2)">${map([['dark', 'Тёмная'], ['light', 'Светлая'], ['auto', 'Как в iOS']], x => `<button data-a="theme" data-v="${x[0]}" aria-pressed="${t === x[0]}">${x[1]}</button>`)}</div></div>
 <div class="opts">${opt('form', 'form', 'Изменить анкету', '')}${opt('rem', 'bell', 'Напоминания', '')}${opt('export', 'save', 'Сохранить копию в файл', s.saved ? 'Последняя: ' + dm(s.saved) : 'Копии ещё нет')}${opt('import', 'load', 'Загрузить копию', '')}${opt('src', 'book', 'Источники цифр', '')}</div>
-<p><small>Записи лежат только на этом телефоне.<span id="off"></span></small></p><button class="link bad" data-a="wipe">Удалить все записи</button>`);
+<p><small>${M.synced() ? 'Записи лежат на этом телефоне, через интернет идёт только число шагов.' : 'Записи лежат только на этом телефоне.'}<span id="off"></span></small></p><button class="link bad" data-a="wipe">Удалить все записи</button>`);
   offline();
 }
 async function saved() { const k = (await caches.keys()).find(x => x.startsWith('den-m-')); return !!k && !!await (await caches.open(k)).match('done'); }
@@ -262,7 +262,7 @@ function theme() {
 }
 dark.addEventListener('change', theme);
 async function exportData() {
-  const data = store.dump(); delete data.timers; delete data.walk; delete data.stepask;
+  const data = store.dump(); delete data.timers; delete data.walk; delete data.sync;
   const name = `den-kopiya-${P.iso(new Date())}.json`, file = new File([JSON.stringify({ app: 'den', v: 1, data })], name, { type: 'application/json' });
   try {
     if (navigator.maxTouchPoints > 0 && navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file] });
@@ -284,13 +284,14 @@ export function pickFile() {
   f.click();
 }
 async function importOk() {
+  if (store.get('sync')) incoming.sync = store.get('sync'); // подключение шагов живёт на телефоне, не в копии
   try { await store.replaceAll(incoming); } catch { return say('Не получилось записать копию'); }
   incoming = null; close(); boot(); say('Копия загружена');
 }
 
 /* ── Нажатия ── */
 const A = {
-  tab: x => { S.tab = x.v; app.dataset.tab = x.v; q('.toast').classList.remove('on'); if (x.v === 'day') S.d = S.today; if (x.v === 'food') S.wk = P.monday(S.today); draw(); },
+  tab: x => { S.tab = x.v; app.dataset.tab = x.v; q('.toast').classList.remove('on'); if (x.v === 'day') S.d = S.today; if (x.v === 'food') S.wk = P.monday(S.today); draw(); if (x.v === 'move') M.pull(); },
   date: x => { const d = add(S.d, +x.n); if (d <= S.today) { S.d = d; draw(); } },
   work: () => { const w = P.isWork(prof(), S.d, rec(S.d).work); change('day-' + S.d, r => { r.work = !w; }, w ? 'День пересчитан как выходной' : 'День пересчитан как рабочий'); },
   tick: x => tick(x.k), water: x => { close(); water(+x.ml); }, can: x => { close(); can(+x.v); }, cans: x => canSheet(x.k),
@@ -345,12 +346,12 @@ function done(p) { store.set('profile', p); if (!M.weights().length) store.set('
 function boot() {
   drawn = ''; S.cook = null; P.syncMine(M.mine()); S.tab = 'day'; app.dataset.tab = 'day'; S.d = S.today; theme(); shell();
   if (!store.get('profile')) return startForm(app, { ...P.DEFAULT }, done, false);
-  draw(); run();
+  draw(); run(); M.pull();
 }
 document.addEventListener('visibilitychange', () => {
   if (document.hidden || !q('#v')) return;
   const t = P.logicalToday(); if (t !== S.today) { if (S.d === S.today) S.d = t; S.today = t; S.wk = P.monday(t); }
-  if (!q('.start')) { draw(); run(); } if (S.cook || S.play) lock(true);
+  if (!q('.start')) { draw(); run(); M.pull(); } if (S.cook || S.play) lock(true);
 });
 setInterval(() => { if (!document.hidden && S.tab === 'day' && !q('.start') && !app.classList.contains('open')) { const t = P.logicalToday(); if (t !== S.today) { if (S.d === S.today) S.d = t; S.today = t; } draw(); } }, 6e4);
 store.failed(() => say('Не сохранилось. Проверь свободное место и нажми ещё раз'));
